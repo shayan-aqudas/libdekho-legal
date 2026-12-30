@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete Account &amp; Data — LibDekho Partner</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <a href="./" class="brand">
+          <span class="brand-badge">LD</span>
+          <span>LibDekho Legal</span>
+        </a>
+        <nav class="nav-links" aria-label="Legal navigation">
+          <a href="./privacy-policy.html">Privacy Policy</a>
+          <a href="./terms.html">Terms</a>
+          <a href="./about.html">About</a>
+          <a href="./delete-account.html" class="active">Delete Account</a>
+        </nav>
+      </div>
+      <h1 class="hero-title">Account &amp; Data Deletion</h1>
+      <p class="hero-sub">LibDekho Partner (com.libdekho.partner)</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Option 1: Instant In-App Deletion (Recommended)</h2>
+      <p>Library owners can delete their account directly inside the <strong>LibDekho Partner</strong> app:</p>
+      <ol>
+        <li>Open <strong>LibDekho Partner</strong> and sign in with your owner mobile number.</li>
+        <li>Go to the <strong>Settings</strong> tab.</li>
+        <li>Tap <strong>Delete Account</strong> at the bottom of Settings.</li>
+        <li>Type <code>DELETE</code> and confirm.</li>
+      </ol>
+
+      <div class="callout callout--red">
+        <strong>What gets deleted:</strong>
+        <ul style="margin-bottom:0">
+          <li><strong>Immediate:</strong> Owner and all staff login sessions are revoked, your account is deactivated, and your library is taken offline immediately.</li>
+          <li><strong>Scheduled Permanent Erasure:</strong> Library details, seats, shifts, student records, attendance logs, fee records, and uploaded photos are removed permanently after our Trash retention period (default up to 30 days).</li>
+          <li><strong>Financial Compliance Exception:</strong> Statutory billing/payment audit logs (if any) may be retained briefly only where required by law or payment reconciliation.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Option 2: Request Deletion Online (If App Uninstalled)</h2>
+      <p>
+        If you no longer have access to the LibDekho Partner app, submit your registered mobile number below. Our team will verify ownership and process your account and library deletion request.
+      </p>
+
+      <form id="delForm">
+        <div class="field">
+          <label for="phone">Registered 10-Digit Mobile Number *</label>
+          <input id="phone" name="phone" type="tel" maxlength="14" placeholder="Enter your registered mobile number" required>
+        </div>
+        <div class="field">
+          <label for="libraryName">Library Name (Optional)</label>
+          <input id="libraryName" name="libraryName" type="text" maxlength="100" placeholder="Your registered library name">
+        </div>
+        <div class="field">
+          <label for="reason">Reason / Details (Optional)</label>
+          <textarea id="reason" name="reason" rows="3" maxlength="300" placeholder="Any extra details to help verify your request"></textarea>
+        </div>
+        <button id="submitBtn" class="btn btn--danger" type="submit">Submit Deletion Request</button>
+      </form>
+
+      <div id="statusBox" class="callout" style="display:none"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    &copy; 2026 LibDekho. · <a href="./privacy-policy.html">Privacy Policy</a> · <a href="./terms.html">Terms &amp; Conditions</a>
+  </footer>
+
+  <script>
+    (function () {
+      var form = document.getElementById('delForm');
+      var btn = document.getElementById('submitBtn');
+      var box = document.getElementById('statusBox');
+
+      function showStatus(msg, ok) {
+        box.style.display = 'block';
+        box.className = 'callout ' + (ok ? 'callout--green' : 'callout--amber');
+        box.textContent = msg;
+      }
+
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var phoneRaw = document.getElementById('phone').value.replace(/\D/g, '');
+        var phone = phoneRaw.length >= 10 ? phoneRaw.slice(-10) : phoneRaw;
+        var libraryName = document.getElementById('libraryName').value.trim();
+        var reason = document.getElementById('reason').value.trim();
+
+        if (!/^\d{10}$/.test(phone)) {
+          showStatus('Please enter a valid 10-digit registered mobile number.', false);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Submitting...';
+
+        fetch('https://libdekho-admin.pages.dev/v1/public/account-deletion-request', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            phone: phone,
+            library_name: libraryName,
+            reason: reason
+          })
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              return { ok: res.ok, data: data };
+            });
+          })
+          .then(function (result) {
+            if (result.ok) {
+              showStatus(result.data.message || 'Deletion request received. Our team will verify and complete deletion shortly.', true);
+              form.reset();
+            } else {
+              showStatus(result.data.message || 'Unable to submit right now. Please try inside the app or contact LibDekho support.', false);
+            }
+          })
+          .catch(function () {
+            showStatus('Network error. Please use in-app Settings -> Delete Account or contact LibDekho support.', false);
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Submit Deletion Request';
+          });
+      });
+    })();
+  </script>
+</body>
+</html>
